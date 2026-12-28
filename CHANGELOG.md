@@ -4,7 +4,18 @@ All notable changes to this project will be documented in this file.
 
 Unreleased
 ---------
-### v2.5.3 - Unreleased
+### cleanly-rs (Rust) — 2026-12-28
+- New Rust CLI under `cleanly-rs/` implementing `scan`, `clean`, `dupes`, `large`, `space`, `apps`,
+  `startup`, `protection`, and `tuneup`, each with `--json` output.
+- Safety model: dry run by default, quarantine instead of deletion, permanent deletion limited to
+  rebuildable junk with `--apply --permanent`, user files quarantined only when explicitly included,
+  system/home roots refused, symlinks never followed, freed and quarantined bytes reported separately.
+- 12 integration tests; `cargo clippy --all-targets` clean; Linux-verified only. macOS/Windows paths
+  are written but not compiled or exercised here.
+- The C# app is bumped to v2.5.4 for this release; its code is otherwise unchanged here.
+
+### v2.5.4 - 2026-12-28
+- Add `cleanly-rs`, a Rust CLI alternative under `cleanly-rs/` (scan/clean/dupes/large/space/apps/startup/protection/tuneup, JSON output, quarantine-first safety model). The C# app is versioned to v2.5.4 for this release with no functional changes; see PR #1.
 - Feature: AI Smart Clean enhancements — allow selecting specific folders and drives to scan and clean. Users can now add custom folders or pick drives to include in scans.
 - Feature: Include additional cleanup targets (optional checkboxes):
   - Clear Temp files (system and user temp folders)

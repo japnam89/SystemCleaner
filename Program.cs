@@ -78,7 +78,7 @@ static class Localization
                 "dup_status" => "Scan your User Downloads folder for identical photos, videos, and files.",
                 "tuneup_status" => "Click below to flush DNS cache, optimize System RAM, and free up background memory.",
                 "browser_status" => "Clean cached web data, temporary internet files, and cookies for Chrome and Edge.",
-                "app_update_status" => "You are currently running Version 2.5.3 (Stable Release).",
+                "app_update_status" => "You are currently running Version 2.5.4 (Stable Release).",
                 "specs_subtext" => "Detailed CPU, System RAM memory usage, drive storage capacity, and OS build specs.",
                 "uninstall_status" => "Select an installed application to safely remove it from your device.",
                 "startup_subtext" => "Enable or disable apps to speed up system boot times.",
@@ -125,7 +125,7 @@ static class Localization
         "dup_status" => "Analysez le dossier Téléchargements pour les photos, vidéos et fichiers identiques.",
         "tuneup_status" => "Cliquez ci-dessous pour vider le cache DNS, optimiser la RAM du système et libérer la mémoire en arrière-plan.",
         "browser_status" => "Nettoyez les données mises en cache, les fichiers Internet temporaires et les cookies pour Chrome et Edge.",
-        "app_update_status" => "Vous exécutez actuellement la version 2.5.3 (Stable).",
+        "app_update_status" => "Vous exécutez actuellement la version 2.5.4 (Stable).",
         "specs_subtext" => "Utilisation détaillée du CPU, mémoire RAM système, capacité de stockage et spécifications du système d'exploitation.",
         "uninstall_status" => "Sélectionnez une application installée pour la supprimer en toute sécurité de votre appareil.",
         "startup_subtext" => "Activez ou désactivez les applications pour accélérer le démarrage du système.",
@@ -172,7 +172,7 @@ static class Localization
         "dup_status" => "अपनी यूज़र डाउनलोड्स फ़ोल्डर को समान फ़ोटो, वीडियो और फ़ाइलों के लिए स्कैन करें।",
         "tuneup_status" => "DNS कैश खाली करने, सिस्टम RAM अनुकूलित करने, और बैकग्राउंड मेमोरी मुक्त करने के लिए नीचे क्लिक करें।",
         "browser_status" => "Chrome और Edge के लिए कैश डेटा, अस्थायी इंटरनेट फ़ाइलें और कुकीज़ साफ़ करें।",
-        "app_update_status" => "आप वर्तमान में संस्करण 2.5.3 (स्टेबल रिलीज़) चला रहे हैं।",
+        "app_update_status" => "आप वर्तमान में संस्करण 2.5.4 (स्टेबल रिलीज़) चला रहे हैं।",
         "specs_subtext" => "विस्तृत CPU, सिस्टम RAM उपयोग, ड्राइव स्टोरेज क्षमता, और OS बिल्ड स्पेक्स।",
         "uninstall_status" => "किसी इंस्टॉल की गई एप्लिकेशन का चयन करें ताकि इसे आपके डिवाइस से सुरक्षित रूप से हटाया जा सके।",
         "startup_subtext" => "सिस्टम बूट समय तेज़ करने के लिए ऐप्स को सक्षम या अक्षम करें।",
@@ -219,7 +219,7 @@ static class Localization
         "dup_status" => "ਆਪਣੇ ਯੂਜ਼ਰ ਡਾਊਨਲੋਡ ਫੋਲਡਰ ਨੂੰ ਇੱਕੋ-ਜਿਹੇ ਫੋਟੋ, ਵੀਡੀਓ ਅਤੇ ਫਾਈਲਾਂ ਲਈ ਸਕੈਨ ਕਰੋ।",
         "tuneup_status" => "DNS ਕੈਸ਼ ਖਾਲੀ ਕਰਨ, ਸਿਸਟਮ RAM ਨੂੰ ਓਪਟਿਮਾਈਜ਼ ਕਰਨ ਅਤੇ ਬੈਕਗ੍ਰਾਊਂਡ ਮੈਮੋਰੀ ਨੂੰ ਖਾਲੀ ਕਰਨ ਲਈ ਹੇਠਾਂ ਕਲਿੱਕ ਕਰੋ।",
         "browser_status" => "Chrome ਅਤੇ Edge ਲਈ ਕੈਸ਼ ਡੇਟਾ, ਅਸਥਾਈ ਇੰਟਰਨੈੱਟ ਫਾਇਲਾਂ ਅਤੇ ਕੁਕੀਜ਼ ਨੂੰ ਸਾਫ਼ ਕਰੋ।",
-        "app_update_status" => "ਤੁਸੀਂ ਇਸ ਵੇਲੇ ਵਰਜ਼ਨ 2.5.3 (ਸਟੇਬਲ ਰੀਲੀਜ਼) ਚਲਾ ਰਹੇ ਹੋ।",
+        "app_update_status" => "ਤੁਸੀਂ ਇਸ ਵੇਲੇ ਵਰਜ਼ਨ 2.5.4 (ਸਟੇਬਲ ਰੀਲੀਜ਼) ਚਲਾ ਰਹੇ ਹੋ।",
         "specs_subtext" => "ਵਿਸਤਾਰਤ CPU, ਸਿਸਟਮ RAM ਵਰਤੋਂ, ਡ੍ਰਾਈਵ ਸਟੋਰੇਜ ਸਮਰੱਥਾ ਅਤੇ OS ਬਿਲਡ ਸਪੈਕਸ।",
         "uninstall_status" => "ਕਿਰਪਾ ਕਰਕੇ ਇੱਕ ਇੰਸਟਾਲ ਕੀਤੀ ਐਪਲੀਕੇਸ਼ਨ ਚੁਣੋ ਤਾਂ ਕਿ ਇਸਨੂੰ ਤੁਹਾਡੇ ਡਿਵਾਈਸ ਤੋਂ ਸੁਰੱਖਿਅਤ ਤੌਰ 'ਤੇ ਹਟਾਇਆ ਜਾ ਸਕੇ।",
         "startup_subtext" => "ਸਿਸਟਮ ਬੂਟ ਸਮਾਂ ਤੇਜ਼ ਕਰਨ ਲਈ ਐਪਸ ਨੂੰ ਸਖਤ ਜਾਂ ਅਯੋਗ ਕਰੋ।",
@@ -365,7 +365,7 @@ namespace AISmartCleanerFree
 
             _versionBadgeText = new TextBlock
             {
-                Text = "v2.5.3",
+                Text = "v2.5.4",
                 FontSize = 12,
                 FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -597,7 +597,7 @@ namespace AISmartCleanerFree
             };
             _checkAppUpdatesButton.Click += (s, e) =>
             {
-                _appUpdateStatusText.Text = "✨ You are running the latest version v2.5.3 created by japnam.tech!";
+                _appUpdateStatusText.Text = "✨ You are running the latest version v2.5.4 created by japnam.tech!";
             };
 
             _appUpdatesTab.Content = new StackPanel
