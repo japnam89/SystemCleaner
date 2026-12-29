@@ -18,7 +18,7 @@ source.
 
 This scaffold uses Slint's software renderer, so it does not need OpenGL.
 
-## What works (Phase 1)
+## What works
 
 - **Dashboard** — one-place cards for Smart Scan, Cleanup, Large Files, and
   Duplicates, plus an activity log.
@@ -34,6 +34,14 @@ This scaffold uses Slint's software renderer, so it does not need OpenGL.
   file manager (macOS `open -R`, Windows `explorer /select`, Linux `xdg-open`).
   The first four rows are shown; the activity log has every file with the same
   details.
+- **Space Map** — scans the home folder and shows the top-level folder tree with
+  sizes and proportional bars, plus the largest file-type breakdown.
+- **Speed** — lists startup items with Enable/Disable controls, and runs the
+  safe tuneup (DNS flush; the Linux page-cache drop is reported if root is
+  unavailable). Tuneup never deletes user files.
+- **Applications** — inventories installed apps with path, kind, and size; each
+  row can reveal its location. Removal is intentionally not implemented here.
+- **Protection** — read-only checks for the firewall/protection the OS reports.
 - **Duplicates** — scans Downloads/Documents/Desktop for content-identical
   files ≥ 50 MB. The newest copy is kept; the rest are moved to quarantine
   (never deleted). Apply requires two clicks.
@@ -46,7 +54,8 @@ This scaffold uses Slint's software renderer, so it does not need OpenGL.
 
 - File picker / custom paths; scans use built-in targets, the home folder, or
   common downloads/documents/desktop folders.
-- Space Map, Applications, Speed/startup, Protection, and Tuneup views.
+- Application uninstall; use the OS uninstaller. The Applications view is
+  inventory + reveal only.
 - AI assistant (requires API key storage, network calls, and a privacy review).
 - macOS/Windows runtime verification: this sandbox is Linux. The code builds for
   the current platform; cross-platform builds need to be run on those OSes.

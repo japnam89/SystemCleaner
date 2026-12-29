@@ -1,5 +1,15 @@
 # Changelog — cleanly-gui
 
+## 0.3.0 — 2026-12-29
+
+- Added Phase 2 views: Space Map (folder tree + extension breakdown), Speed
+  (startup toggles + tuneup), Applications (inventory + reveal), and Protection
+  (read-only checks).
+- Added background jobs, model-backed lists, per-row reveal actions, and a
+  startup toggle path that refreshes the list after updating the OS setting.
+- Application uninstall remains intentionally unimplemented; the view is
+  inventory/reveal only.
+
 ## 0.2.1 — 2026-12-29
 
 - Large Files rows now show the filename, full path, extension, size, and full

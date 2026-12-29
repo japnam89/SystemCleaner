@@ -8,6 +8,7 @@ use cleanly_rs::clean::{self, CleanOptions, Quarantine};
 use cleanly_rs::dupes;
 use cleanly_rs::scan;
 use cleanly_rs::space;
+use cleanly_rs::system;
 use cleanly_rs::util;
 use slint::{ModelRc, VecModel};
 #[derive(Clone, Debug)]
@@ -18,6 +19,12 @@ enum Job {
     Large,
     Duplicates,
     DuplicatesApply,
+    SpaceMap,
+    Speed,
+    StartupToggle { path: String, enabled: bool },
+    Tuneup,
+    Apps,
+    Protection,
 }
 
 enum JobOutcome {
@@ -41,6 +48,32 @@ enum JobOutcome {
     },
     Duplicates {
         rows: Vec<DupRow>,
+        summary: String,
+        log: String,
+        page: i32,
+    },
+    SpaceMap {
+        space_rows: Vec<SpaceRow>,
+        ext_rows: Vec<ExtRow>,
+        summary: String,
+        log: String,
+        page: i32,
+    },
+    Speed {
+        startup_rows: Vec<StartupRow>,
+        tuneup_rows: Vec<TuneupRow>,
+        summary: String,
+        log: String,
+        page: i32,
+    },
+    Apps {
+        rows: Vec<AppRow>,
+        summary: String,
+        log: String,
+        page: i32,
+    },
+    Protection {
+        rows: Vec<ProtectionRow>,
         summary: String,
         log: String,
         page: i32,
@@ -96,6 +129,54 @@ impl JobOutcome {
                 data.set_log(log.into());
                 data.set_page(page);
             }
+            JobOutcome::SpaceMap {
+                space_rows,
+                ext_rows,
+                summary,
+                log,
+                page,
+            } => {
+                data.set_space_rows(ModelRc::new(VecModel::from(space_rows)));
+                data.set_ext_rows(ModelRc::new(VecModel::from(ext_rows)));
+                data.set_space_summary(summary.into());
+                data.set_log(log.into());
+                data.set_page(page);
+            }
+            JobOutcome::Speed {
+                startup_rows,
+                tuneup_rows,
+                summary,
+                log,
+                page,
+            } => {
+                data.set_startup_rows(ModelRc::new(VecModel::from(startup_rows)));
+                data.set_tuneup_rows(ModelRc::new(VecModel::from(tuneup_rows)));
+                data.set_speed_summary(summary.into());
+                data.set_log(log.into());
+                data.set_page(page);
+            }
+            JobOutcome::Apps {
+                rows,
+                summary,
+                log,
+                page,
+            } => {
+                data.set_app_rows(ModelRc::new(VecModel::from(rows)));
+                data.set_apps_summary(summary.into());
+                data.set_log(log.into());
+                data.set_page(page);
+            }
+            JobOutcome::Protection {
+                rows,
+                summary,
+                log,
+                page,
+            } => {
+                data.set_protection_rows(ModelRc::new(VecModel::from(rows)));
+                data.set_protection_summary(summary.into());
+                data.set_log(log.into());
+                data.set_page(page);
+            }
         }
     }
 }
@@ -122,6 +203,10 @@ fn start_job(ui: &App, job: Job) {
                         JobOutcome::Clean { .. } => "Cleanup complete",
                         JobOutcome::Large { .. } => "Large-file scan complete",
                         JobOutcome::Duplicates { .. } => "Duplicate scan complete",
+                        JobOutcome::SpaceMap { .. } => "Space map complete",
+                        JobOutcome::Speed { .. } => "Startup/tuneup update complete",
+                        JobOutcome::Apps { .. } => "Application scan complete",
+                        JobOutcome::Protection { .. } => "Protection check complete",
                     };
                     data.set_status(status.into());
                     outcome.apply(&ui);
@@ -143,6 +228,12 @@ fn execute_job(job: &Job) -> Result<JobOutcome, String> {
         Job::Large => large_job(),
         Job::Duplicates => duplicate_job(false),
         Job::DuplicatesApply => duplicate_job(true),
+        Job::SpaceMap => space_job(),
+        Job::Speed => speed_job(),
+        Job::StartupToggle { path, enabled } => startup_toggle_job(path.clone(), *enabled),
+        Job::Tuneup => tuneup_job(),
+        Job::Apps => apps_job(),
+        Job::Protection => protection_job(),
     }
 }
 
@@ -441,6 +532,274 @@ fn duplicate_roots() -> Vec<PathBuf> {
     roots
 }
 
+fn percent_parts(part: u64, whole: u64) -> (f32, String) {
+    let percent = if whole == 0 {
+        0.0f32
+    } else {
+        part as f32 / whole as f32 * 100.0
+    };
+    (percent, format!("{percent:.1}%"))
+}
+
+fn push_space_node(
+    node: &space::DirNode,
+    depth: usize,
+    root_size: u64,
+    rows: &mut Vec<SpaceRow>,
+    limit: usize,
+) {
+    if rows.len() >= limit {
+        return;
+    }
+    let (percent, percent_text) = percent_parts(node.size, root_size);
+    rows.push(SpaceRow {
+        indent: "  ".repeat(depth).into(),
+        name: node.name.clone().into(),
+        size: util::format_bytes(node.size).into(),
+        percent,
+        percent_text: percent_text.into(),
+        files: format!("{} files", node.file_count).into(),
+    });
+    for child in &node.children {
+        push_space_node(child, depth + 1, root_size, rows, limit);
+    }
+}
+
+fn space_job() -> Result<JobOutcome, String> {
+    let root = dirs::home_dir().unwrap_or_else(|| PathBuf::from("."));
+    let tree = space::build_tree(&root, 2);
+    let extensions = space::extension_breakdown(&root);
+    let root_size = tree.size.max(1);
+
+    let mut space_rows = Vec::new();
+    push_space_node(&tree, 0, root_size, &mut space_rows, 20);
+
+    let extension_total: u64 = extensions.iter().map(|(_, size, _)| *size).sum();
+    let mut ext_rows = Vec::new();
+    for (ext, size, _) in extensions.iter().take(10) {
+        let (percent, percent_text) = percent_parts(*size, extension_total);
+        ext_rows.push(ExtRow {
+            ext: ext.clone().into(),
+            size: util::format_bytes(*size).into(),
+            percent,
+            percent_text: percent_text.into(),
+        });
+    }
+
+    let mut log = String::new();
+    space::render_tree(&tree, 0, 2, &mut log);
+    log.push_str("\nExtensions\n");
+    for (ext, size, count) in extensions.iter().take(100) {
+        log.push_str(&format!(
+            "{ext:<12} {:>10}  {count} files\n",
+            util::format_bytes(*size)
+        ));
+    }
+    if extensions.len() > 100 {
+        log.push_str("... truncated\n");
+    }
+
+    Ok(JobOutcome::SpaceMap {
+        space_rows,
+        ext_rows,
+        summary: format!(
+            "{} — {} — {} files",
+            root.display(),
+            util::format_bytes(tree.size),
+            tree.file_count
+        ),
+        log,
+        page: 5,
+    })
+}
+
+fn startup_rows() -> Vec<StartupRow> {
+    system::list_startup()
+        .into_iter()
+        .map(|item| StartupRow {
+            name: item.name.into(),
+            path: item.path.display().to_string().into(),
+            kind: item.kind.to_string().into(),
+            enabled: item.enabled,
+        })
+        .collect()
+}
+
+fn speed_parts() -> (Vec<StartupRow>, Vec<TuneupRow>) {
+    (startup_rows(), Vec::new())
+}
+
+fn speed_job() -> Result<JobOutcome, String> {
+    let items = system::list_startup();
+    let (rows, tuneup_rows) = speed_parts();
+    let enabled = items.iter().filter(|item| item.enabled).count();
+    let mut log = String::new();
+    for item in &items {
+        log.push_str(&format!(
+            "{}  [{}]  {}  —  {}\n",
+            item.name,
+            item.kind,
+            if item.enabled { "enabled" } else { "disabled" },
+            item.path.display()
+        ));
+    }
+    log.push_str(&format!(
+        "\n{} startup item(s) — {} enabled — tuneup not run yet\n",
+        items.len(),
+        enabled
+    ));
+
+    Ok(JobOutcome::Speed {
+        startup_rows: rows,
+        tuneup_rows,
+        summary: format!("{} startup items — {} enabled", items.len(), enabled),
+        log,
+        page: 6,
+    })
+}
+
+fn startup_toggle_job(path: String, enabled: bool) -> Result<JobOutcome, String> {
+    let item = system::list_startup()
+        .into_iter()
+        .find(|item| item.path.display().to_string() == path)
+        .ok_or_else(|| format!("startup item not found: {path}"))?;
+    system::set_startup_enabled(&item, enabled)
+        .map_err(|error| format!("could not update {}: {error}", item.name))?;
+
+    let (rows, tuneup_rows) = speed_parts();
+    let log = format!(
+        "{} — {} — {}\n",
+        item.name,
+        if enabled { "enabled" } else { "disabled" },
+        item.path.display()
+    );
+    Ok(JobOutcome::Speed {
+        startup_rows: rows,
+        tuneup_rows,
+        summary: format!(
+            "Updated “{}” — {}",
+            item.name,
+            if enabled { "enabled" } else { "disabled" }
+        ),
+        log,
+        page: 6,
+    })
+}
+
+fn tuneup_job() -> Result<JobOutcome, String> {
+    let actions = system::tuneup(true);
+    let (startup_rows, _) = speed_parts();
+    let tuneup_rows = actions
+        .iter()
+        .map(|action| TuneupRow {
+            name: action.name.clone().into(),
+            ok: action.ok,
+            detail: action.detail.clone().into(),
+        })
+        .collect();
+    let ok = actions.iter().filter(|action| action.ok).count();
+    let mut log = String::new();
+    for action in &actions {
+        log.push_str(&format!(
+            "{}  {}  {}\n",
+            action.name,
+            if action.ok { "ok" } else { "failed" },
+            action.detail
+        ));
+    }
+    log.push_str(&format!(
+        "\n{} tuneup action(s) — {} ok\n",
+        actions.len(),
+        ok
+    ));
+
+    Ok(JobOutcome::Speed {
+        startup_rows,
+        tuneup_rows,
+        summary: format!("{} tuneup action(s) — {} ok", actions.len(), ok),
+        log,
+        page: 6,
+    })
+}
+
+fn apps_job() -> Result<JobOutcome, String> {
+    let apps = system::list_apps(true);
+    let total: u64 = apps.iter().map(|app| app.size).sum();
+    let rows = apps
+        .iter()
+        .take(10)
+        .map(|app| AppRow {
+            name: app.name.clone().into(),
+            path: app.path.display().to_string().into(),
+            kind: app.kind.to_string().into(),
+            size: util::format_bytes(app.size).into(),
+        })
+        .collect();
+
+    let mut log = String::new();
+    for app in apps.iter().take(500) {
+        log.push_str(&format!(
+            "{:>10}  {:<40} {:<24} {}\n",
+            util::format_bytes(app.size),
+            app.name,
+            app.kind,
+            app.path.display()
+        ));
+    }
+    if apps.len() > 500 {
+        log.push_str("... truncated\n");
+    }
+
+    Ok(JobOutcome::Apps {
+        rows,
+        summary: format!(
+            "{} applications — {} total",
+            apps.len(),
+            util::format_bytes(total)
+        ),
+        log,
+        page: 7,
+    })
+}
+
+fn protection_job() -> Result<JobOutcome, String> {
+    let checks = system::check_protection();
+    let rows = checks
+        .iter()
+        .take(20)
+        .map(|check| ProtectionRow {
+            name: check.name.clone().into(),
+            enabled: check.enabled,
+            detail: check.detail.clone().into(),
+        })
+        .collect();
+    let enabled = checks.iter().filter(|check| check.enabled).count();
+    let mut log = String::new();
+    for check in &checks {
+        log.push_str(&format!(
+            "{}  {}  {}\n",
+            check.name,
+            if check.enabled {
+                "enabled"
+            } else {
+                "not confirmed"
+            },
+            check.detail
+        ));
+    }
+    log.push_str(&format!(
+        "\n{} check(s) — {} enabled\n",
+        checks.len(),
+        enabled
+    ));
+
+    Ok(JobOutcome::Protection {
+        rows,
+        summary: format!("{} checks — {} enabled", checks.len(), enabled),
+        log,
+        page: 8,
+    })
+}
 fn full_time(modified: Option<u64>) -> String {
     let Some(seconds) = modified else {
         return "—".to_string();
@@ -454,7 +813,7 @@ fn full_time(modified: Option<u64>) -> String {
         .unwrap_or_else(|| "—".to_string())
 }
 
-fn reveal_large(ui: &App, path: &str) {
+fn reveal_path(ui: &App, path: &str) {
     let path = PathBuf::from(path);
     let result: Result<(), String> = if cfg!(target_os = "macos") {
         Command::new("open")
@@ -573,12 +932,110 @@ fn main() {
     });
 
     let reveal_weak = ui_weak.clone();
-    ui.global::<Actions>().on_reveal_large(move |path| {
+    ui.global::<Actions>().on_reveal_path(move |path| {
         let Some(ui) = reveal_weak.upgrade() else {
             return;
         };
-        reveal_large(&ui, &path);
+        reveal_path(&ui, &path);
+    });
+
+    let space_weak = ui_weak.clone();
+    ui.global::<Actions>().on_space(move || {
+        let Some(ui) = space_weak.upgrade() else {
+            return;
+        };
+        start_job(&ui, Job::SpaceMap);
+    });
+
+    let speed_weak = ui_weak.clone();
+    ui.global::<Actions>().on_speed(move || {
+        let Some(ui) = speed_weak.upgrade() else {
+            return;
+        };
+        start_job(&ui, Job::Speed);
+    });
+
+    let tuneup_weak = ui_weak.clone();
+    ui.global::<Actions>().on_tuneup(move || {
+        let Some(ui) = tuneup_weak.upgrade() else {
+            return;
+        };
+        start_job(&ui, Job::Tuneup);
+    });
+
+    let toggle_weak = ui_weak.clone();
+    ui.global::<Actions>()
+        .on_toggle_startup(move |path, enabled| {
+            let Some(ui) = toggle_weak.upgrade() else {
+                return;
+            };
+            start_job(
+                &ui,
+                Job::StartupToggle {
+                    path: path.to_string(),
+                    enabled,
+                },
+            );
+        });
+
+    let apps_weak = ui_weak.clone();
+    ui.global::<Actions>().on_apps(move || {
+        let Some(ui) = apps_weak.upgrade() else {
+            return;
+        };
+        start_job(&ui, Job::Apps);
+    });
+
+    let protection_weak = ui_weak.clone();
+    ui.global::<Actions>().on_protection(move || {
+        let Some(ui) = protection_weak.upgrade() else {
+            return;
+        };
+        start_job(&ui, Job::Protection);
     });
 
     ui.run().unwrap();
+}
+
+#[cfg(test)]
+mod phase2_tests {
+    use super::*;
+
+    #[test]
+    fn phase2_jobs_build_results() {
+        let space = space_job().expect("space job");
+        let (space_rows, ext_rows, summary) = match space {
+            JobOutcome::SpaceMap {
+                space_rows,
+                ext_rows,
+                summary,
+                ..
+            } => (space_rows, ext_rows, summary),
+            _ => unreachable!(),
+        };
+        assert!(!space_rows.is_empty(), "space tree should have rows");
+        assert!(!ext_rows.is_empty(), "space extensions should have rows");
+        assert!(summary.contains("files"));
+
+        let speed = speed_job().expect("speed job");
+        let speed_summary = match speed {
+            JobOutcome::Speed { summary, .. } => summary,
+            _ => unreachable!(),
+        };
+        assert!(speed_summary.contains("startup items"));
+
+        let apps = apps_job().expect("apps job");
+        let apps_summary = match apps {
+            JobOutcome::Apps { summary, .. } => summary,
+            _ => unreachable!(),
+        };
+        assert!(apps_summary.contains("applications"));
+
+        let protection = protection_job().expect("protection job");
+        let protection_summary = match protection {
+            JobOutcome::Protection { summary, .. } => summary,
+            _ => unreachable!(),
+        };
+        assert!(protection_summary.contains("checks"));
+    }
 }

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+### cleanly-gui (Slint) 0.3.0 — 2026-12-29
+- Phase 2: Space Map, Speed (startup + tuneup), Applications inventory/reveal,
+  and read-only Protection views, all using the cleanly-rs library and
+  background jobs. App uninstall remains unavailable and is called out in the UI.
+
 ### cleanly-gui (Slint) 0.2.1 — 2026-12-29
 - Large Files now displays filename, full path, extension, size, and full
   modified timestamp, plus a per-row **Reveal** button. macOS highlights the
