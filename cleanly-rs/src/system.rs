@@ -107,6 +107,7 @@ pub fn list_apps(include_size: bool) -> Vec<AppInfo> {
     apps
 }
 
+#[cfg(target_os = "linux")]
 fn read_desktop_name(path: &Path) -> Option<String> {
     let content = std::fs::read_to_string(path).ok()?;
     for line in content.lines() {
@@ -378,6 +379,10 @@ pub struct TuneupAction {
 /// is optional. Nothing here fakes a RAM "cleanup": there is no portable,
 /// safe way to shrink another process's memory footprint.
 pub fn tuneup(apply: bool) -> Vec<TuneupAction> {
+    // `apply` only gates the Linux page-cache drop; other platforms ignore it.
+    #[cfg(not(target_os = "linux"))]
+    let _ = apply;
+
     let mut actions = Vec::new();
 
     let dns = match std::env::var("OS").unwrap_or_default().as_str() {
