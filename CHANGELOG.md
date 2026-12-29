@@ -2,8 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
-Unreleased
----------
+### cleanly-gui (Slint) 0.2.0 — 2026-12-29
+- Phase 1 dashboard: Smart Scan, Cleanup, Large Files, and Duplicates tabs,
+  with background worker jobs, busy state, and an activity log.
+- Clean now supports permanent deletion of rebuildable caches/temp/logs only;
+  user files and custom folders still quarantine. Apply requires two clicks.
+- Large Files scans the home folder for files ≥ 512 MB; Duplicates scans
+  Downloads/Documents/Desktop for content-identical files ≥ 50 MB and moves
+  duplicates to quarantine (never deletes them).
+- Lists show the first few rows with a “(showing first)” note; full details are
+  in the activity log.
+- Not included: file picker/custom paths, Space Map, Applications, Speed,
+  Protection, Tuneup, and the AI assistant. macOS/Windows builds still need to
+  be run on those platforms; this sandbox is Linux.
+
 ### cleanly-rs (Rust) — 2026-12-28
 - New Rust CLI under `cleanly-rs/` implementing `scan`, `clean`, `dupes`, `large`, `space`, `apps`,
   `startup`, `protection`, and `tuneup`, each with `--json` output.
