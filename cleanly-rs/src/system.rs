@@ -107,7 +107,8 @@ pub fn list_apps(include_size: bool) -> Vec<AppInfo> {
     apps
 }
 
-fn read_desktop_name(path: &Path) -> Option<String> {
+ #[cfg(target_os = "linux")]
+      fn read_desktop_name(path: &Path) -> Option<String> {
     let content = std::fs::read_to_string(path).ok()?;
     for line in content.lines() {
         let line = line.trim();
@@ -377,7 +378,7 @@ pub struct TuneupAction {
 /// Best-effort tuneup. DNS flushing is safe; dropping caches needs root and
 /// is optional. Nothing here fakes a RAM "cleanup": there is no portable,
 /// safe way to shrink another process's memory footprint.
-pub fn tuneup(apply: bool) -> Vec<TuneupAction> {
+pub fn tuneup(_apply: bool) -> Vec<TuneupAction> {
     let mut actions = Vec::new();
 
     let dns = match std::env::var("OS").unwrap_or_default().as_str() {
