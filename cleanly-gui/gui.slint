@@ -1,0 +1,59 @@
+import { Button, HorizontalBox, ProgressIndicator, VerticalBox } from "std-widgets.slint";
+
+export component App inherits Window {
+    callback scan();
+    callback clean-dry();
+    callback apply();
+    in-out property <bool> busy;
+    in-out property <bool> armed;
+    in-out property <string> log;
+    in-out property <string> quarantine;
+
+    width: 920px;
+    height: 640px;
+    VerticalBox {
+            spacing: 8px;
+            padding: 12px;
+            HorizontalBox {
+                spacing: 8px;
+                Button {
+                    text: "Scan";
+                    clicked => { scan(); }
+                    enabled: !busy;
+                }
+                Button {
+                    text: "Clean (dry run)";
+                    clicked => { clean-dry(); }
+                    enabled: !busy;
+                }
+                Button {
+                    text: armed ? "Click again to quarantine" : "Apply quarantine";
+                    clicked => {
+                        if (armed) {
+                            apply();
+                            armed = false;
+                        } else {
+                            armed = true;
+                            log = "Apply armed: click again to quarantine files.";
+                        }
+                    }
+                    enabled: !busy;
+                }
+                ProgressIndicator {
+                    indeterminate: busy;
+                    width: 160px;
+                }
+                Text {
+                    text: busy ? "Scanning..." : "Ready";
+                }
+            }
+            Text {
+                text: "Quarantine: " + quarantine;
+                font-size: 12px;
+            }
+            Text {
+                text: log;
+                font-size: 13px;
+            }
+        }
+}
