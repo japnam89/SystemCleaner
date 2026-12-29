@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 Unreleased
 ---------
+### cleanly-gui (Slint) — 2026-12-29
+- New Slint desktop front end under `cleanly-gui/`: Scan, Clean (dry run),
+  and a two-step Apply quarantine. It calls the `cleanly-rs` library, so the
+  quarantine-first safety rules are shared.
+- Not included yet: permanent deletion, file picker/custom paths, background
+  progress reporting, and the remaining views (dupes, large files, space map,
+  apps, startup, protection, tuneup).
+- Version 0.1.1.
+
 ### cleanly-rs (Rust) — 2026-12-28
 - New Rust CLI under `cleanly-rs/` implementing `scan`, `clean`, `dupes`, `large`, `space`, `apps`,
   `startup`, `protection`, and `tuneup`, each with `--json` output.
