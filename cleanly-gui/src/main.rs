@@ -1039,3 +1039,77 @@ mod phase2_tests {
         assert!(protection_summary.contains("checks"));
     }
 }
+
+    let ui_weak = ui.as_weak();
+
+    let scan_weak = ui_weak.clone();
+    ui.on_scan(move || {
+        let ui = scan_weak.upgrade().expect("UI gone");
+        ui.set_busy(true);
+        ui.set_armed(false);
+        ui.set_log("Scanning...".into());
+
+        let outcomes = scan::scan_targets(&default_targets());
+        let mut total = 0u64;
+        let mut files = 0usize;
+        let mut errors = 0usize;
+        let mut text = String::new();
+
+        for o in &outcomes {
+            total += o.size;
+            files += o.files;
+            errors += o.errors;
+            text.push_str(&format!(
+                "{}  [{}]  {}  |  {} files, {} errors  |  rebuildable: {}\n",
+                o.target.path.display(),
+                o.target.category.label(),
+                cleanly_rs::util::format_bytes(o.size),
+                o.files,
+                o.errors,
+                if o.rebuildable() { "yes" } else { "no" },
+            ));
+        }
+
+        text.push_str(&format!(
+            "\n{} targets — {} total, {} files, {} errors\n",
+            outcomes.len(),
+            cleanly_rs::util::format_bytes(total),
+            files,
+            errors
+        ));
+
+        ui.set_log(text.into());
+        ui.set_busy(false);
+    });
+
+    let dry_weak = ui_weak.clone();
+    ui.on_clean_dry(move || {
+        let ui = dry_weak.upgrade().expect("UI gone");
+        ui.set_busy(true);
+        ui.set_armed(false);
+        ui.set_log("Cleaning (dry run)...".into());
+        let report = clean_report(false);
+        ui.set_log(report.into());
+        ui.set_busy(false);
+    });
+
+    let apply_weak = ui_weak.clone();
+    ui.on_apply(move || {
+        let ui = apply_weak.upgrade().expect("UI gone");
+        ui.set_busy(true);
+        ui.set_armed(false);
+        ui.set_log("Quarantining...".into());
+        let report = clean_report(true);
+        ui.set_log(report.into());
+        ui.set_busy(false);
+    });
+
+    ui.set_quarantine(
+        cleanly_rs::clean::default_quarantine_dir()
+            .display()
+            .to_string()
+            .into(),
+    );
+    ui.run().unwrap();
+}
+
