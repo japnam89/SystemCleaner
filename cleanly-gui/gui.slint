@@ -1,59 +1,921 @@
-import { Button, HorizontalBox, ProgressIndicator, VerticalBox } from "std-widgets.slint";
+import { Button, CheckBox, HorizontalBox, ProgressIndicator, VerticalBox } from "std-widgets.slint";
 
-export component App inherits Window {
+export struct ScanRow {
+    path: string,
+    category: string,
+    size: string,
+    files: string,
+    rebuildable: bool,
+}
+
+export struct CleanRow {
+    path: string,
+    size: string,
+    action: string,
+    reason: string,
+}
+
+export struct LargeRow {
+    name: string,
+    path: string,
+    size: string,
+    ext: string,
+    modified: string,
+}
+
+export struct DupRow {
+    title: string,
+    size: string,
+    keeper: string,
+    dups: string,
+}
+
+export struct SpaceRow {
+    indent: string,
+    name: string,
+    size: string,
+    percent: float,
+    percent-text: string,
+    files: string,
+}
+
+export struct ExtRow {
+    ext: string,
+    size: string,
+    percent: float,
+    percent-text: string,
+}
+
+export struct StartupRow {
+    name: string,
+    path: string,
+    kind: string,
+    enabled: bool,
+}
+
+export struct TuneupRow {
+    name: string,
+    ok: bool,
+    detail: string,
+}
+
+export struct AppRow {
+    name: string,
+    path: string,
+    kind: string,
+    size: string,
+}
+
+export struct ProtectionRow {
+    name: string,
+    enabled: bool,
+    detail: string,
+}
+
+export global AppData {
+    in-out property <[ScanRow]> scan-rows;
+    in-out property <[CleanRow]> clean-rows;
+    in-out property <[LargeRow]> large-rows;
+    in-out property <[DupRow]> dup-rows;
+    in-out property <[SpaceRow]> space-rows;
+    in-out property <[ExtRow]> ext-rows;
+    in-out property <[StartupRow]> startup-rows;
+    in-out property <[TuneupRow]> tuneup-rows;
+    in-out property <[AppRow]> app-rows;
+    in-out property <[ProtectionRow]> protection-rows;
+
+    in-out property <int> page: 0;
+    in-out property <bool> busy: false;
+    in-out property <bool> armed: false;
+    in-out property <bool> permanent: false;
+
+    in-out property <string> status: "Ready";
+    in-out property <string> log: "Ready.\nScan, clean, or find large files and duplicates.";
+    in-out property <string> quarantine: "";
+    in-out property <string> scan-summary: "No scan yet";
+    in-out property <string> clean-summary: "No cleanup run yet";
+    in-out property <string> large-summary: "No large-file scan yet";
+    in-out property <string> dup-summary: "No duplicate scan yet";
+    in-out property <string> space-summary: "No space map yet";
+    in-out property <string> speed-summary: "No startup scan yet";
+    in-out property <string> apps-summary: "No application scan yet";
+    in-out property <string> protection-summary: "No protection check yet";
+}
+
+
+export global Actions {
+    callback tab(int);
     callback scan();
     callback clean-dry();
-    callback apply();
-    in-out property <bool> busy;
-    in-out property <bool> armed;
-    in-out property <string> log;
-    in-out property <string> quarantine;
+    callback clean-apply();
+    callback large();
+    callback dupes();
+    callback dupes-apply();
+    callback reveal-path(string);
+    callback space();
+    callback speed();
+    callback tuneup();
+    callback toggle-startup(string, bool);
+    callback apps();
+    callback protection();
+}
 
-    width: 920px;
-    height: 640px;
+component DashboardPage inherits Rectangle {
+    background: #00000000;
+
     VerticalBox {
-            spacing: 8px;
-            padding: 12px;
-            HorizontalBox {
-                spacing: 8px;
-                Button {
-                    text: "Scan";
-                    clicked => { scan(); }
-                    enabled: !busy;
-                }
-                Button {
-                    text: "Clean (dry run)";
-                    clicked => { clean-dry(); }
-                    enabled: !busy;
-                }
-                Button {
-                    text: armed ? "Click again to quarantine" : "Apply quarantine";
-                    clicked => {
-                        if (armed) {
-                            apply();
-                            armed = false;
-                        } else {
-                            armed = true;
-                            log = "Apply armed: click again to quarantine files.";
-                        }
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+
+            Rectangle {
+                background: white;
+                border-radius: 14px;
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Smart Scan"; font-size: 16px; font-weight: 700; color: #111827; }
+                    Text { text: AppData.scan-summary; font-size: 12px; color: #4b5563; }
+                    Button {
+                        text: "Scan targets";
+                        primary: true;
+                        clicked => { Actions.scan(); }
+                        enabled: !AppData.busy;
                     }
-                    enabled: !busy;
-                }
-                ProgressIndicator {
-                    indeterminate: busy;
-                    width: 160px;
-                }
-                Text {
-                    text: busy ? "Scanning..." : "Ready";
                 }
             }
-            Text {
-                text: "Quarantine: " + quarantine;
-                font-size: 12px;
-            }
-            Text {
-                text: log;
-                font-size: 13px;
+
+            Rectangle {
+                background: white;
+                border-radius: 14px;
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Cleanup"; font-size: 16px; font-weight: 700; color: #111827; }
+                    Text { text: AppData.clean-summary; font-size: 12px; color: #4b5563; }
+                    Button {
+                        text: "Dry run";
+                        primary: true;
+                        clicked => { Actions.clean-dry(); }
+                        enabled: !AppData.busy;
+                    }
+                }
             }
         }
+
+        HorizontalBox {
+            spacing: 12px;
+
+            Rectangle {
+                background: white;
+                border-radius: 14px;
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Large Files"; font-size: 16px; font-weight: 700; color: #111827; }
+                    Text { text: AppData.large-summary; font-size: 12px; color: #4b5563; }
+                    Button {
+                        text: "Scan large files";
+                        primary: true;
+                        clicked => { Actions.large(); }
+                        enabled: !AppData.busy;
+                    }
+                }
+            }
+
+            Rectangle {
+                background: white;
+                border-radius: 14px;
+                VerticalBox {
+                    padding: 14px;
+                    spacing: 8px;
+                    Text { text: "Duplicates"; font-size: 16px; font-weight: 700; color: #111827; }
+                    Text { text: AppData.dup-summary; font-size: 12px; color: #4b5563; }
+                    Button {
+                        text: "Scan duplicates";
+                        primary: true;
+                        clicked => { Actions.dupes(); }
+                        enabled: !AppData.busy;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            background: #f9fafb;
+            border-radius: 14px;
+            VerticalBox {
+                padding: 14px;
+                spacing: 6px;
+                Text { text: "Activity"; font-size: 14px; font-weight: 700; color: #111827; }
+                Text { text: AppData.log; font-size: 11px; color: #374151; }
+            }
+        }
+    }
+}
+
+component ScanPage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.scan-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Scan targets";
+                primary: true;
+                clicked => { Actions.scan(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 480px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 8px;
+                spacing: 6px;
+                if AppData.scan-rows.length == 0 : Text {
+                    text: "No scan results yet. Click “Scan targets”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.scan-rows : Rectangle {
+                    width: 100%;
+                    height: 70px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 6px;
+                    VerticalBox {
+                        padding: 10px;
+                        spacing: 2px;
+                        Text { text: row.path; font-size: 12px; color: #111827; }
+                        HorizontalBox {
+                            spacing: 10px;
+                            Text { text: row.category; font-size: 11px; color: #6b7280; }
+                            Text { text: row.size; font-size: 11px; color: #6b7280; }
+                            Text { text: row.files + " files"; font-size: 11px; color: #6b7280; }
+                            Text {
+                                text: row.rebuildable ? "rebuildable" : "protected";
+                                font-size: 11px;
+                                color: row.rebuildable ? #047857 : #b45309;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component CleanPage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.clean-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+        }
+
+        HorizontalBox {
+            spacing: 8px;
+            CheckBox {
+                text: "Permanently delete rebuildables";
+                checked <=> AppData.permanent;
+                toggled => { AppData.armed = false; }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Text {
+            text: "Permanent delete only applies to rebuildable caches, temp files and logs. Your own files are quarantined and recoverable.";
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        HorizontalBox {
+            spacing: 8px;
+            Button {
+                text: "Dry run";
+                clicked => { Actions.clean-dry(); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: AppData.armed ? "Click again to apply" : "Apply (quarantine)";
+                primary: true;
+                clicked => { Actions.clean-apply(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 480px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 8px;
+                spacing: 6px;
+                if AppData.clean-rows.length == 0 : Text {
+                    text: "No cleanup results yet. Run a dry run first.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.clean-rows : Rectangle {
+                    width: 100%;
+                    height: 70px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 6px;
+                    VerticalBox {
+                        padding: 10px;
+                        spacing: 2px;
+                        Text { text: row.path; font-size: 12px; color: #111827; }
+                        HorizontalBox {
+                            spacing: 10px;
+                            Text { text: row.size; font-size: 11px; color: #6b7280; }
+                            Text { text: row.action; font-size: 11px; color: #1d4ed8; }
+                            Text { text: row.reason; font-size: 11px; color: #6b7280; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component LargePage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.large-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Scan large files";
+                primary: true;
+                clicked => { Actions.large(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 520px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 8px;
+                spacing: 6px;
+                if AppData.large-rows.length == 0 : Text {
+                    text: "No large files found. Click “Scan large files”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.large-rows : Rectangle {
+                    width: 100%;
+                    height: 110px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 6px;
+                    VerticalBox {
+                        padding: 10px;
+                        spacing: 4px;
+                        HorizontalBox {
+                            spacing: 8px;
+                            Text { text: row.name; font-size: 13px; font-weight: 700; color: #111827; horizontal-stretch: 1; }
+                            Text { text: row.ext; font-size: 10px; color: #6b7280; }
+                            Text { text: row.size; font-size: 11px; color: #6b7280; }
+                            Button {
+                                text: "Reveal";
+                                clicked => { Actions.reveal-path(row.path); }
+                                enabled: !AppData.busy;
+                            }
+                        }
+                        Text { text: row.path; font-size: 11px; color: #4b5563; wrap: TextWrap.word-wrap; }
+                        Text { text: row.modified; font-size: 11px; color: #6b7280; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component DuplicatePage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.dup-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+        }
+
+        HorizontalBox {
+            spacing: 8px;
+            Button {
+                text: "Scan duplicates";
+                primary: true;
+                clicked => { Actions.dupes(); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: AppData.armed ? "Click again to move" : "Move duplicates to quarantine";
+                clicked => { Actions.dupes-apply(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Text {
+            text: "Duplicates keep the newest copy. The other copies are moved to quarantine, not deleted.";
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 420px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 8px;
+                spacing: 6px;
+                if AppData.dup-rows.length == 0 : Text {
+                    text: "No duplicate groups yet. Click “Scan duplicates”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.dup-rows : Rectangle {
+                    width: 100%;
+                    height: 100px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 6px;
+                    VerticalBox {
+                        padding: 10px;
+                        spacing: 2px;
+                        Text { text: row.title + "  —  " + row.size + " wasted"; font-size: 13px; font-weight: 700; color: #111827; }
+                        Text { text: "Keep: " + row.keeper; font-size: 11px; color: #047857; }
+                        Text { text: row.dups; font-size: 11px; color: #6b7280; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SpacePage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 12px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.space-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Scan space map";
+                primary: true;
+                clicked => { Actions.space(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        HorizontalBox {
+            spacing: 12px;
+            vertical-stretch: 1;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #f9fafb;
+                border-radius: 10px;
+                VerticalBox {
+                    padding: 10px;
+                    spacing: 6px;
+                    Text { text: "Space by folder"; font-size: 14px; font-weight: 700; color: #111827; }
+                    if AppData.space-rows.length == 0 : Text {
+                        text: "No space map yet. Click “Scan space map”.";
+                        font-size: 13px;
+                        color: #6b7280;
+                    }
+                    for row in AppData.space-rows : Rectangle {
+                        width: 100%;
+                        height: 32px;
+                        vertical-stretch: 0;
+                        background: white;
+                        border-radius: 4px;
+                        VerticalBox {
+                            padding: 6px;
+                            spacing: 2px;
+                            Text { text: row.indent + row.name + "   " + row.size; font-size: 11px; color: #111827; }
+                            Rectangle {
+                                width: 100%;
+                                height: 4px;
+                                background: #e5e7eb;
+                                border-radius: 2px;
+                                Rectangle {
+                                    width: parent.width * row.percent / 100.0;
+                                    height: 4px;
+                                    background: #5a63ff;
+                                    border-radius: 2px;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: #f9fafb;
+                border-radius: 10px;
+                VerticalBox {
+                    padding: 10px;
+                    spacing: 5px;
+                    Text { text: "Extension breakdown"; font-size: 14px; font-weight: 700; color: #111827; }
+                    if AppData.ext-rows.length == 0 : Text {
+                        text: "No file types yet.";
+                        font-size: 13px;
+                        color: #6b7280;
+                    }
+                    for row in AppData.ext-rows : Rectangle {
+                        width: 100%;
+                        height: 30px;
+                        vertical-stretch: 0;
+                        HorizontalBox {
+                            spacing: 8px;
+                            Text { text: row.ext; font-size: 12px; color: #111827; horizontal-stretch: 1; }
+                            Text { text: row.size; font-size: 11px; color: #6b7280; }
+                            Text { text: row.percent-text; font-size: 11px; color: #6b7280; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component SpeedPage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 10px;
+
+        HorizontalBox {
+            spacing: 8px;
+            Text { text: AppData.speed-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Scan startup";
+                clicked => { Actions.speed(); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Run tuneup";
+                primary: true;
+                clicked => { Actions.tuneup(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 330px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 10px;
+                spacing: 6px;
+                Text { text: "Startup items"; font-size: 14px; font-weight: 700; color: #111827; }
+                if AppData.startup-rows.length == 0 : Text {
+                    text: "No startup items yet. Click “Scan startup”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.startup-rows : Rectangle {
+                    width: 100%;
+                    height: 40px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 4px;
+                    HorizontalBox {
+                        spacing: 8px;
+                        Text { text: row.name; font-size: 12px; font-weight: 600; color: #111827; horizontal-stretch: 1; }
+                        Text { text: row.kind; font-size: 10px; color: #6b7280; }
+                        Text {
+                            text: row.enabled ? "enabled" : "disabled";
+                            font-size: 10px;
+                            color: row.enabled ? #047857 : #b45309;
+                        }
+                        Button {
+                            text: row.enabled ? "Disable" : "Enable";
+                            clicked => { Actions.toggle-startup(row.path, !row.enabled); }
+                            enabled: !AppData.busy;
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 190px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 10px;
+                spacing: 6px;
+                Text { text: "Tuneup"; font-size: 14px; font-weight: 700; color: #111827; }
+                if AppData.tuneup-rows.length == 0 : Text {
+                    text: "Not run yet. Tuneup flushes DNS; Linux page-cache drop needs root. Nothing here deletes user files.";
+                    font-size: 11px;
+                    color: #6b7280;
+                }
+                for row in AppData.tuneup-rows : Rectangle {
+                    width: 100%;
+                    height: 50px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 4px;
+                    VerticalBox {
+                        padding: 8px;
+                        spacing: 1px;
+                        Text { text: row.name + (row.ok ? " — ok" : " — failed"); font-size: 12px; font-weight: 600; color: #111827; }
+                        Text { text: row.detail; font-size: 10px; color: #6b7280; wrap: TextWrap.word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+component AppsPage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 10px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.apps-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Scan applications";
+                primary: true;
+                clicked => { Actions.apps(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 560px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 10px;
+                spacing: 6px;
+                Text { text: "Installed applications"; font-size: 14px; font-weight: 700; color: #111827; }
+                if AppData.app-rows.length == 0 : Text {
+                    text: "No applications yet. Click “Scan applications”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.app-rows : Rectangle {
+                    width: 100%;
+                    height: 56px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 4px;
+                    VerticalBox {
+                        padding: 8px;
+                        spacing: 2px;
+                        HorizontalBox {
+                            spacing: 8px;
+                            Text { text: row.name; font-size: 13px; font-weight: 700; color: #111827; horizontal-stretch: 1; }
+                            Text { text: row.kind; font-size: 10px; color: #6b7280; }
+                            Text { text: row.size; font-size: 11px; color: #6b7280; }
+                            Button {
+                                text: "Reveal";
+                                clicked => { Actions.reveal-path(row.path); }
+                                enabled: !AppData.busy;
+                            }
+                        }
+                        Text { text: row.path; font-size: 10px; color: #6b7280; }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Applications are read-only here. Uninstall is not implemented in cleanly-rs; use the OS uninstaller for removal.";
+            font-size: 11px;
+            color: #6b7280;
+        }
+    }
+}
+
+component ProtectionPage inherits Rectangle {
+    background: #00000000;
+
+    VerticalBox {
+        spacing: 10px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Text { text: AppData.protection-summary; font-size: 14px; color: #374151; horizontal-stretch: 1; }
+            Button {
+                text: "Refresh protection";
+                primary: true;
+                clicked => { Actions.protection(); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 560px;
+            background: #f9fafb;
+            border-radius: 10px;
+            VerticalBox {
+                padding: 10px;
+                spacing: 6px;
+                Text { text: "Protection checks"; font-size: 14px; font-weight: 700; color: #111827; }
+                if AppData.protection-rows.length == 0 : Text {
+                    text: "No protection checks yet. Click “Refresh protection”.";
+                    font-size: 13px;
+                    color: #6b7280;
+                }
+                for row in AppData.protection-rows : Rectangle {
+                    width: 100%;
+                    height: 70px;
+                    vertical-stretch: 0;
+                    background: white;
+                    border-radius: 4px;
+                    VerticalBox {
+                        padding: 10px;
+                        spacing: 2px;
+                        HorizontalBox {
+                            spacing: 8px;
+                            Text { text: row.name; font-size: 13px; font-weight: 700; color: #111827; horizontal-stretch: 1; }
+                            Text {
+                                text: row.enabled ? "enabled" : "not confirmed";
+                                font-size: 11px;
+                                color: row.enabled ? #047857 : #b45309;
+                            }
+                        }
+                        Text { text: row.detail; font-size: 11px; color: #6b7280; wrap: TextWrap.word-wrap; }
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: "Read-only checks. This view does not change firewall, antivirus, or security settings.";
+            font-size: 11px;
+            color: #6b7280;
+        }
+    }
+}
+
+export component App inherits Window {
+    width: 1120px;
+    height: 800px;
+    background: #f6f5f9;
+
+    VerticalBox {
+        spacing: 0;
+        padding: 16px;
+
+        HorizontalBox {
+            spacing: 12px;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 10px;
+                background: #5a63ff;
+                Text {
+                    text: "C";
+                    color: white;
+                    font-size: 18px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            VerticalBox {
+                spacing: 1px;
+                Text { text: "SystemCleaner"; font-size: 20px; font-weight: 700; color: #111827; }
+                Text { text: "Find the junk. Reclaim the space. Keep your files safe."; font-size: 11px; color: #6b7280; }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            VerticalBox {
+                spacing: 2px;
+                Text {
+                    text: AppData.busy ? "Working…" : "Ready";
+                    font-size: 12px;
+                    color: AppData.busy ? #5a63ff : #6b7280;
+                }
+                Text {
+                    text: "Quarantine: " + AppData.quarantine;
+                    font-size: 10px;
+                    color: #9ca3af;
+                }
+            }
+        }
+
+        HorizontalBox {
+            spacing: 4px;
+            padding-top: 10px;
+            Button {
+                text: "Dashboard";
+                primary: AppData.page == 0;
+                clicked => { Actions.tab(0); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Scan";
+                primary: AppData.page == 1;
+                clicked => { Actions.tab(1); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Clean";
+                primary: AppData.page == 2;
+                clicked => { Actions.tab(2); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Large";
+                primary: AppData.page == 3;
+                clicked => { Actions.tab(3); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Duplicates";
+                primary: AppData.page == 4;
+                clicked => { Actions.tab(4); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Space";
+                primary: AppData.page == 5;
+                clicked => { Actions.tab(5); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Speed";
+                primary: AppData.page == 6;
+                clicked => { Actions.tab(6); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Apps";
+                primary: AppData.page == 7;
+                clicked => { Actions.tab(7); }
+                enabled: !AppData.busy;
+            }
+            Button {
+                text: "Protect";
+                primary: AppData.page == 8;
+                clicked => { Actions.tab(8); }
+                enabled: !AppData.busy;
+            }
+        }
+
+        ProgressIndicator {
+            indeterminate: AppData.busy;
+            height: 4px;
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            background: #00000000;
+
+            VerticalBox {
+                padding: 12px;
+                spacing: 12px;
+
+                if AppData.page == 0 : DashboardPage { }
+                if AppData.page == 1 : ScanPage { }
+                if AppData.page == 2 : CleanPage { }
+                if AppData.page == 3 : LargePage { }
+                if AppData.page == 4 : DuplicatePage { }
+                if AppData.page == 5 : SpacePage { }
+                if AppData.page == 6 : SpeedPage { }
+                if AppData.page == 7 : AppsPage { }
+                if AppData.page == 8 : ProtectionPage { }
+            }
+        }
+    }
 }

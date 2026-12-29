@@ -2,16 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
-Unreleased
----------
-### cleanly-gui (Slint) — 2026-12-29
-- New Slint desktop front end under `cleanly-gui/`: Scan, Clean (dry run),
-  and a two-step Apply quarantine. It calls the `cleanly-rs` library, so the
-  quarantine-first safety rules are shared.
-- Not included yet: permanent deletion, file picker/custom paths, background
-  progress reporting, and the remaining views (dupes, large files, space map,
-  apps, startup, protection, tuneup).
-- Version 0.1.1.
+### cleanly-gui (Slint) 0.3.0 — 2026-12-29
+- Phase 2: Space Map, Speed (startup + tuneup), Applications inventory/reveal,
+  and read-only Protection views, all using the cleanly-rs library and
+  background jobs. App uninstall remains unavailable and is called out in the UI.
+
+### cleanly-gui (Slint) 0.2.1 — 2026-12-29
+- Large Files now displays filename, full path, extension, size, and full
+  modified timestamp, plus a per-row **Reveal** button. macOS highlights the
+  file in Finder, Windows selects it in Explorer, and Linux opens the parent
+  folder with `xdg-open`. Visible rows are capped at four; the log retains all
+  entries with the same details.
+
+### cleanly-gui (Slint) 0.2.0 — 2026-12-29
+- Phase 1 dashboard: Smart Scan, Cleanup, Large Files, and Duplicates tabs,
+  with background worker jobs, busy state, and an activity log.
+- Clean now supports permanent deletion of rebuildable caches/temp/logs only;
+  user files and custom folders still quarantine. Apply requires two clicks.
+- Large Files scans the home folder for files ≥ 512 MB; Duplicates scans
+  Downloads/Documents/Desktop for content-identical files ≥ 50 MB and moves
+  duplicates to quarantine (never deletes them).
+- Lists show the first few rows with a “(showing first)” note; full details are
+  in the activity log.
+- Not included: file picker/custom paths, Space Map, Applications, Speed,
+  Protection, Tuneup, and the AI assistant. macOS/Windows builds still need to
+  be run on those platforms; this sandbox is Linux.
 
 ### cleanly-rs (Rust) — 2026-12-28
 - New Rust CLI under `cleanly-rs/` implementing `scan`, `clean`, `dupes`, `large`, `space`, `apps`,
