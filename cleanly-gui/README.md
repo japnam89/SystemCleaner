@@ -18,24 +18,30 @@ source.
 
 This scaffold uses Slint's software renderer, so it does not need OpenGL.
 
-## What works
+## What works (Phase 1)
 
+- **Dashboard** — one-place cards for Smart Scan, Cleanup, Large Files, and
+  Duplicates, plus an activity log.
 - **Scan** — measures the default targets and lists path, category, size, file
   count, errors, and whether the category is rebuildable.
-- **Clean (dry run)** — runs the cleanup with `apply: false` and prints what
-  would be quarantined.
-- **Apply quarantine** — requires a second click, then moves eligible junk to
-  the quarantine directory (`~/Library/Application Support/cleanly/trash` on
-  macOS). Nothing is permanently deleted.
+- **Clean** — dry run or apply. Use “Permanently delete rebuildables” only when
+  you mean it: the core still refuses to permanently delete user files, custom
+  folders, trash, or anything outside known rebuildable categories. Apply
+  requires two clicks. Without permanent, everything goes to quarantine.
+- **Large Files** — scans the home folder for files ≥ 512 MB, largest first.
+- **Duplicates** — scans Downloads/Documents/Desktop for content-identical
+  files ≥ 50 MB. The newest copy is kept; the rest are moved to quarantine
+  (never deleted). Apply requires two clicks.
+- **Background jobs** — scan/clean/large/duplicates run on worker threads with
+  a busy state and indeterminate progress; the window stays responsive. The
+  activity log has full details; list views show the first few rows with a
+  “(showing first)” note.
 
 ## Not wired yet
 
-- Permanent deletion (`--permanent` equivalent).
-- File picker / custom paths.
-- Background worker thread and progress reporting: scan and clean currently run
-  on the UI thread, so a large scan can pause the window.
-- Tabs for duplicates, large files, space map, apps, startup, protection, and
-  tuneup.
-
-The next step is to move scan/clean onto a worker thread with progress events,
-then add those views on top of the same core.
+- File picker / custom paths; scans use built-in targets, the home folder, or
+  common downloads/documents/desktop folders.
+- Space Map, Applications, Speed/startup, Protection, and Tuneup views.
+- AI assistant (requires API key storage, network calls, and a privacy review).
+- macOS/Windows runtime verification: this sandbox is Linux. The code builds for
+  the current platform; cross-platform builds need to be run on those OSes.
