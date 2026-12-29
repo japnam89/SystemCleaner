@@ -1,0 +1,11 @@
+[package]
+name = "cleanly-gui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cleanly-rs = { path = "../cleanly-rs" }
+slint = { version = "1", default-features = false, features = ["std", "backend-winit", "renderer-software", "compat-1-18"] }
+
+[build-dependencies]
+slint-build = "1"
