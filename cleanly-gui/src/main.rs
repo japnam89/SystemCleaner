@@ -1,6 +1,7 @@
 slint::include_modules!();
 
 use std::path::PathBuf;
+use std::process::Command;
 use std::thread;
 
 use cleanly_rs::clean::{self, CleanOptions, Quarantine};
@@ -276,27 +277,44 @@ fn large_job() -> Result<JobOutcome, String> {
     let mut rows = Vec::new();
     let mut log = String::new();
 
+    let total: u64 = files.iter().map(|file| file.size).sum();
     let log_truncated = files.len() > 500;
     for (index, file) in files.iter().take(500).enumerate() {
-        if index < 6 {
+        let name = file
+            .path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("")
+            .to_string();
+        let ext = file
+            .path
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(|ext| format!(".{}", ext.to_lowercase()))
+            .unwrap_or_else(|| "(none)".to_string());
+        if index < 4 {
             rows.push(LargeRow {
-                path: util::short_path(&file.path, 180).into(),
+                name: name.into(),
+                path: file.path.display().to_string().into(),
                 size: util::format_bytes(file.size).into(),
-                modified: relative_time(file.modified).into(),
+                ext: ext.clone().into(),
+                modified: full_time(file.modified).into(),
             });
         }
         log.push_str(&format!(
-            "{}  {}  {}\n",
+            "{}  {}  {}  {}\n",
             util::format_bytes(file.size),
-            relative_time(file.modified),
+            full_time(file.modified),
+            ext,
             file.path.display()
         ));
     }
 
     log.push_str(&format!(
-        "\n{} files ≥ 512 MB under {}\n",
+        "\n{} files ≥ 512 MB under {} — {}\n",
         files.len(),
-        root.display()
+        root.display(),
+        util::format_bytes(total)
     ));
     if log_truncated {
         log.push_str("... truncated\n");
@@ -306,8 +324,10 @@ fn large_job() -> Result<JobOutcome, String> {
     Ok(JobOutcome::Large {
         rows,
         summary: format!(
-            "Home folder — 512 MB+ — {} file(s){}",
+            "Home folder — {} files — {} total — {}{}",
             files.len(),
+            util::format_bytes(total),
+            root.display(),
             if truncated { " (showing first)" } else { "" }
         ),
         log,
@@ -421,28 +441,58 @@ fn duplicate_roots() -> Vec<PathBuf> {
     roots
 }
 
-fn relative_time(modified: Option<u64>) -> String {
+fn full_time(modified: Option<u64>) -> String {
     let Some(seconds) = modified else {
         return "—".to_string();
     };
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|duration| duration.as_secs())
-        .unwrap_or(0);
-    let age = now.saturating_sub(seconds);
+    chrono::DateTime::<chrono::Utc>::from_timestamp(seconds as i64, 0)
+        .map(|time| {
+            time.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d %H:%M:%S")
+                .to_string()
+        })
+        .unwrap_or_else(|| "—".to_string())
+}
 
-    if age < 60 {
-        "just now".to_string()
-    } else if age < 3600 {
-        format!("{} min ago", age / 60)
-    } else if age < 86_400 {
-        format!("{} hr ago", age / 3600)
-    } else if age < 2_592_000 {
-        format!("{} days ago", age / 86_400)
-    } else if age < 31_536_000 {
-        format!("{} months ago", age / 2_592_000)
+fn reveal_large(ui: &App, path: &str) {
+    let path = PathBuf::from(path);
+    let result: Result<(), String> = if cfg!(target_os = "macos") {
+        Command::new("open")
+            .arg("-R")
+            .arg(&path)
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    } else if cfg!(target_os = "windows") {
+        Command::new("explorer")
+            .arg(format!("/select,{}", path.display()))
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| error.to_string())
     } else {
-        format!("{} years ago", age / 31_536_000)
+        match path.parent() {
+            Some(directory) => Command::new("xdg-open")
+                .arg(directory)
+                .spawn()
+                .map(|_| ())
+                .map_err(|error| error.to_string()),
+            None => Ok(()),
+        }
+    };
+
+    let data = ui.global::<AppData>();
+    let current = data.get_log();
+    match result {
+        Ok(()) => {
+            data.set_status("Revealed in file manager".into());
+            data.set_log(format!("{current}Revealed: {}\n", path.display()).into());
+        }
+        Err(error) => {
+            data.set_status("Could not reveal file".into());
+            data.set_log(
+                format!("{current}Failed to reveal {}: {}\n", path.display(), error).into(),
+            );
+        }
     }
 }
 
@@ -520,6 +570,14 @@ fn main() {
             data.set_armed(true);
             data.set_status("Apply armed — click again to move duplicates".into());
         }
+    });
+
+    let reveal_weak = ui_weak.clone();
+    ui.global::<Actions>().on_reveal_large(move |path| {
+        let Some(ui) = reveal_weak.upgrade() else {
+            return;
+        };
+        reveal_large(&ui, &path);
     });
 
     ui.run().unwrap();

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+### cleanly-gui (Slint) 0.2.1 — 2026-12-29
+- Large Files now displays filename, full path, extension, size, and full
+  modified timestamp, plus a per-row **Reveal** button. macOS highlights the
+  file in Finder, Windows selects it in Explorer, and Linux opens the parent
+  folder with `xdg-open`. Visible rows are capped at four; the log retains all
+  entries with the same details.
+
 ### cleanly-gui (Slint) 0.2.0 — 2026-12-29
 - Phase 1 dashboard: Smart Scan, Cleanup, Large Files, and Duplicates tabs,
   with background worker jobs, busy state, and an activity log.

@@ -1,5 +1,15 @@
 # Changelog — cleanly-gui
 
+## 0.2.1 — 2026-12-29
+
+- Large Files rows now show the filename, full path, extension, size, and full
+  modification timestamp instead of a truncated path/relative date.
+- Added per-file **Reveal** actions: macOS opens the file in Finder with its
+  parent highlighted (`open -R`), Windows selects it in Explorer
+  (`explorer /select,`), and Linux opens the containing folder with `xdg-open`.
+- Large Files scans still cap the visible list at four rows; the log keeps the
+  full list with paths, sizes, extensions, and timestamps.
+
 ## 0.1.1 — 2026-12-29
 
 - First tagged release with changelog; no functional change since 0.1.0.

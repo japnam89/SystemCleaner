@@ -29,6 +29,11 @@ This scaffold uses Slint's software renderer, so it does not need OpenGL.
   folders, trash, or anything outside known rebuildable categories. Apply
   requires two clicks. Without permanent, everything goes to quarantine.
 - **Large Files** — scans the home folder for files ≥ 512 MB, largest first.
+  Each row shows the filename, full path, extension, size, and full modified
+  timestamp. Use **Reveal** to open the containing folder in Finder/Explorer/
+  file manager (macOS `open -R`, Windows `explorer /select`, Linux `xdg-open`).
+  The first four rows are shown; the activity log has every file with the same
+  details.
 - **Duplicates** — scans Downloads/Documents/Desktop for content-identical
   files ≥ 50 MB. The newest copy is kept; the rest are moved to quarantine
   (never deleted). Apply requires two clicks.
